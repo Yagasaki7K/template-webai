@@ -1,42 +1,32 @@
 // @ts-nocheck
 
 export class PromptService {
-    #messages = [];
     #session = null;
     #isInitialized = false;
-    #systemPrompt = '';
+    #context = ''; // Armazena o contexto (llms.txt)
 
-    async init(initialPrompts) {
+    async init(systemPrompt) {
         if (!window.LanguageModel) {
             console.error('❌ LanguageModel API não disponível');
             return false;
         }
 
         try {
-            this.#systemPrompt = initialPrompts || 'Você é um assistente útil.';
+            // Extrai o contexto do system prompt
+            // O system prompt contém o llms.txt no formato markdown
+            this.#context = systemPrompt;
 
-            // Armazena apenas o system prompt separadamente
-            this.#messages = [];
-
-            return await this.#createSession();
-        } catch (error) {
-            console.error('❌ Erro na inicialização:', error);
-            this.#isInitialized = false;
-            this.#session = null;
-            return false;
-        }
-    }
-
-    async #createSession() {
-        try {
-        // Cria a sessão com o system prompt
+            // Cria a sessão com um system prompt mais simples
             this.#session = await LanguageModel.create({
-                systemPrompt: this.#systemPrompt,
-                expectedInputLanguages: ['pt']
+                systemPrompt: `Você é um assistente da empresa Engide. Responda SOMENTE com base no contexto fornecido. Se a resposta não estiver no contexto, diga "Não tenho essa informação".`,
+                expectedInputLanguages: ['pt'],
+                temperature: 0.1,
+                topK: 5,
             });
 
             this.#isInitialized = true;
             console.log('✅ Sessão de IA criada com sucesso');
+            console.log('📝 Contexto carregado, tamanho:', this.#context.length);
             return true;
         } catch (error) {
             console.error('❌ Erro ao criar sessão:', error);
@@ -52,14 +42,21 @@ export class PromptService {
         }
 
         try {
-            // Adiciona a mensagem do usuário ao histórico
-            this.#messages.push({
-                role: 'user',
-                content: text,
-            });
+            // 🔥 Envia a pergunta COM TODO O CONTEXTO
+            const fullPrompt = `
+CONTEXTO SOBRE A ENGIDE:
+${this.#context}
 
-            // Passa apenas as mensagens do usuário (sem o system prompt)
-            const stream = await this.#session.promptStreaming(this.#messages, {
+PERGUNTA: ${text}
+
+INSTRUÇÕES:
+1. Responda SOMENTE com base no CONTEXTO acima.
+2. Se a resposta não estiver no CONTEXTO, diga "Não tenho essa informação."
+3. Não invente informações.
+4. Use markdown para formatar a resposta.
+`;
+
+            const stream = await this.#session.promptStreaming(fullPrompt, {
                 signal: signal,
             });
 
@@ -68,12 +65,6 @@ export class PromptService {
                 fullResponse += chunk;
                 yield chunk;
             }
-
-            // Adiciona a resposta ao histórico
-            this.#messages.push({
-                role: 'assistant',
-                content: fullResponse,
-            });
 
         } catch (error) {
             if (error.name === 'AbortError') {
@@ -98,8 +89,7 @@ export class PromptService {
             }
             this.#session = null;
             this.#isInitialized = false;
-            this.#messages = [];
-            this.#systemPrompt = '';
+            this.#context = '';
         }
     }
 }
