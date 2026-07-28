@@ -9,8 +9,8 @@ import { ChatbotController } from './controllers/chatBotController.js';
     // @ts-ignore
     const fromMainProject = (path) => new URL(path, root).toString();
     const [css, html, systemPrompt, config, llmsTxt] = await Promise.all([
-        fetch(fromMainProject('./sdk/ew-chatbot.css')).then(r => r.text()),
-        fetch(fromMainProject('./sdk/ew-chatbot.html')).then(r => r.text()),
+        fetch(fromMainProject('./sdk/engide-chatbot.css')).then(r => r.text()),
+        fetch(fromMainProject('./sdk/engide-chatbot.html')).then(r => r.text()),
         fetch('./botData/systemPrompt.txt').then(r => r.text()),
         fetch('./botData/chatbot-config.json').then(r => r.json()),
         fetch('./llms.txt').then(r => r.text()),

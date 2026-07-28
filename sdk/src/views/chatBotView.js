@@ -2,59 +2,112 @@ import { marked } from "https://cdn.jsdelivr.net/npm/marked/lib/marked.esm.js";
 
 export class ChatbotView {
     #config;
-    #container = document.querySelector("#ewcb-widget");
-    #header = document.querySelector(".ewcb-chat-header");
-    #messages = document.querySelector("#ewcb-messages");
-    #input = document.querySelector("#ewcb-input");
-    #form = document.querySelector("#ewcb-form");
-    #openBtn = document.querySelector("#ewcb-open-btn");
-    #stopBtn = document.querySelector("#ewcb-stop");
-    #closeBtn = document.querySelector("#ewcb-close-btn");
-    #chatWin = document.querySelector("#ewcb-chat-window");
-    #floatingIcon = document.querySelector("#ewcb-icon");
-    #floatingIconBadge = document.querySelector(".ewcb-btn-badge");
+    #container;
+    #header;
+    #messages;
+    #input;
+    #form;
+    #openBtn;
+    #stopBtn;
+    #closeBtn;
+    #chatWin;
+    #floatingIcon;
+    #floatingIconBadge;
     #welcomeBubble = null;
 
     constructor(config) {
         this.#config = config;
+
+        // Seleciona os elementos DOM
+        this.#container = document.querySelector("#engide-widget");
+        this.#header = document.querySelector(".engide-chat-header");
+        this.#messages = document.querySelector("#engide-messages");
+        this.#input = document.querySelector("#engide-input");
+        this.#form = document.querySelector("#engide-form");
+        this.#openBtn = document.querySelector("#engide-open-btn");
+        this.#stopBtn = document.querySelector("#engide-stop");
+        this.#closeBtn = document.querySelector("#engide-close-btn");
+        this.#chatWin = document.querySelector("#engide-chat-window");
+        this.#floatingIcon = document.querySelector("#engide-icon");
+        this.#floatingIconBadge = document.querySelector(".engide-btn-badge");
+
+        // Aplica o tema e configurações
         this.#applyTheme();
         this.#setHeader();
         this.#setFloatingIcon();
         this.setTypingDotDuration();
+
+        console.log('✅ ChatbotView inicializado');
     }
 
     setupEventHandlers({ onOpen, onSend, onStop }) {
-        this.#openBtn.onclick = () => { this.openChat(); onOpen(); };
-        this.#stopBtn.onclick = () => { onStop(); };
-        this.#closeBtn.onclick = () => { this.closeChat(); };
-        this.#form.onsubmit = (e) => {
-            e.preventDefault();
-            const val = this.#input.value.trim();
-            if (!val) return;
-            this.appendUserMessage(val);
-            this.clearInput();
-            onSend(val);
-        };
+        if (this.#openBtn) {
+            this.#openBtn.onclick = () => {
+                this.openChat();
+                if (onOpen) onOpen();
+            };
+        }
+
+        if (this.#stopBtn) {
+            this.#stopBtn.onclick = () => {
+                if (onStop) onStop();
+            };
+        }
+
+        if (this.#closeBtn) {
+            this.#closeBtn.onclick = () => {
+                this.closeChat();
+            };
+        }
+
+        if (this.#form) {
+            this.#form.onsubmit = (e) => {
+                e.preventDefault();
+                const val = this.#input?.value?.trim() || '';
+                if (!val) return;
+                this.appendUserMessage(val);
+                this.clearInput();
+                if (onSend) onSend(val);
+            };
+        }
     }
 
     setInputEnabled(enabled) {
-        this.#input.disabled = !enabled;
-        this.#form.querySelector("button[type=submit]").disabled = !enabled;
-        this.#stopBtn.disabled = enabled;
+        if (this.#input) {
+            this.#input.disabled = !enabled;
+        }
+
+        const submitBtn = this.#form?.querySelector("button[type=submit]");
+        if (submitBtn) {
+            submitBtn.disabled = !enabled;
+        }
+
+        if (this.#stopBtn) {
+            this.#stopBtn.disabled = enabled;
+        }
     }
 
     openChat() {
-        this.#chatWin.style.display = "flex";
-        this.#floatingIconBadge.style.display = "none";
+        if (this.#chatWin) {
+            this.#chatWin.style.display = "flex";
+        }
+        if (this.#floatingIconBadge) {
+            this.#floatingIconBadge.style.display = "none";
+        }
         setTimeout(() => this.focusInput(), 180);
         this.hideWelcomeBubble();
     }
-    closeChat() { this.#chatWin.style.display = "none"; }
+
+    closeChat() {
+        if (this.#chatWin) {
+            this.#chatWin.style.display = "none";
+        }
+    }
 
     renderWelcomeBubble() {
         this.#removeElement(this.#welcomeBubble);
         const bubble = document.createElement('div');
-        bubble.className = 'ewcb-welcome-bubble';
+        bubble.className = 'engide-welcome-bubble';
         bubble.textContent = this.#config.welcomeBubble;
         bubble.onclick = () => {
             this.openChat();
@@ -64,14 +117,15 @@ export class ChatbotView {
     }
 
     hideWelcomeBubble() {
-        if (this.#welcomeBubble) this.#welcomeBubble.style.display = 'none';
+        if (this.#welcomeBubble) {
+            this.#welcomeBubble.style.display = 'none';
+        }
     }
 
-    /** CORE: Render bot message HTML, always via this helper */
     #renderBotMessageHTML(text, renderMarkdown = true) {
         return `
-            <img src="${this.#config.botAvatar}" class="ewcb-avatar" alt="Bot Avatar" />
-            <div class="ewcb-message-content">${renderMarkdown ? marked.parse(text) : text}</div>
+            <img src="${this.#config.botAvatar}" class="engide-avatar" alt="Bot Avatar" />
+            <div class="engide-message-content">${renderMarkdown ? marked.parse(text) : text}</div>
         `;
     }
 
@@ -90,11 +144,12 @@ export class ChatbotView {
     updateStreamingBotMessage(element, text, renderMarkdown = true) {
         element.innerHTML = this.#renderBotMessageHTML(text, renderMarkdown);
         this.#scrollToBottom();
-
     }
 
     #scrollToBottom() {
-        this.#messages.scrollTop = this.#messages.scrollHeight;
+        if (this.#messages) {
+            this.#messages.scrollTop = this.#messages.scrollHeight;
+        }
     }
 
     appendUserMessage(text) {
@@ -104,53 +159,73 @@ export class ChatbotView {
 
     #createBotMessage() {
         const msg = document.createElement('div');
-        msg.className = 'ewcb-message ewcb-message-bot';
+        msg.className = 'engide-message engide-message-bot';
         return msg;
     }
 
     #createUserMessage(text) {
         const msg = document.createElement('div');
-        msg.className = 'ewcb-message ewcb-message-user';
-        msg.innerHTML = `<div class="ewcb-message-content">${text}</div>`;
+        msg.className = 'engide-message engide-message-user';
+        msg.innerHTML = `<div class="engide-message-content">${text}</div>`;
         return msg;
     }
 
     showTypingIndicator() {
-        this.hideTypingIndicator()
+        this.hideTypingIndicator();
 
         const indicator = document.createElement('div');
-        indicator.className = 'ewcb-typing-indicator';
+        indicator.className = 'engide-typing-indicator';
         indicator.innerHTML = `
-            <span class="ewcb-typing-dot"></span>
-            <span class="ewcb-typing-dot"></span>
-            <span class="ewcb-typing-dot"></span>
+            <span class="engide-typing-dot"></span>
+            <span class="engide-typing-dot"></span>
+            <span class="engide-typing-dot"></span>
         `;
         this.#append(indicator);
     }
 
     hideTypingIndicator() {
-        this.#removeElement(this.#messages.querySelector('.ewcb-typing-indicator'));
+        if (this.#messages) {
+            const indicator = this.#messages.querySelector('.engide-typing-indicator');
+            this.#removeElement(indicator);
+        }
     }
 
-    clearInput() { this.#input.value = ''; }
-    focusInput() { this.#input.focus(); }
+    clearInput() {
+        if (this.#input) {
+            this.#input.value = '';
+        }
+    }
+
+    focusInput() {
+        if (this.#input) {
+            this.#input.focus();
+        }
+    }
 
     setTypingDotDuration() {
         const delayMs = Number(this.#config.typingDelay) || 1200;
         const durationSec = Math.max(0.6, delayMs / 1000 * 0.66);
-        this.#container.style.setProperty('--typingDotDuration', `${durationSec}s`);
+        if (this.#container) {
+            this.#container.style.setProperty('--typingDotDuration', `${durationSec}s`);
+        }
     }
 
     #append(msgNode) {
-        this.#messages.appendChild(msgNode);
-        this.#scrollToBottom();
+        if (this.#messages) {
+            this.#messages.appendChild(msgNode);
+            this.#scrollToBottom();
+        }
     }
 
     #removeElement(el) {
-        if (el && el.parentNode) el.parentNode.removeChild(el);
+        if (el && el.parentNode) {
+            el.parentNode.removeChild(el);
+        }
     }
 
     #applyTheme() {
+        if (!this.#container) return;
+
         Object.entries(this.#config).forEach(([k, v]) => {
             if (
                 typeof v === "string" &&
@@ -160,11 +235,24 @@ export class ChatbotView {
             }
         });
     }
+
     #setHeader() {
-        this.#header.querySelector("#ewcb-header-icon").src = this.#config.iconUrl;
-        this.#header.querySelector("#ewcb-chatbot-name").textContent = this.#config.chatbotName;
+        if (!this.#header) return;
+
+        const icon = this.#header.querySelector("#engide-header-icon");
+        const name = this.#header.querySelector("#engide-chatbot-name");
+
+        if (icon) {
+            icon.src = this.#config.iconUrl;
+        }
+        if (name) {
+            name.textContent = this.#config.chatbotName;
+        }
     }
+
     #setFloatingIcon() {
-        this.#floatingIcon.src = this.#config.iconUrl;
+        if (this.#floatingIcon) {
+            this.#floatingIcon.src = this.#config.iconUrl;
+        }
     }
 }

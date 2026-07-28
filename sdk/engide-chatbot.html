@@ -1,0 +1,24 @@
+<div id="engide-widget">
+    <button id="engide-open-btn" class="engide-btn" aria-label="Abrir chat">
+        <span class="engide-btn-avatar-wrapper">
+            <img id="engide-icon" alt="Chatbot" />
+            <span class="engide-btn-badge">1</span>
+        </span>
+    </button>
+
+    <div class="engide-chat-window" id="engide-chat-window" style="display:none">
+        <div class="engide-chat-header">
+            <img src="" alt="Bot logo" class="engide-chat-header-logo" id="engide-header-icon" />
+            <span class="engide-chatbot-name" id="engide-chatbot-name"></span>
+            <button class="engide-close-btn" id="engide-close-btn" aria-label="Close chat">&times;</button>
+        </div>
+        <div class="engide-chat-body" id="engide-messages">
+            <!-- Mensagens serão inseridas aqui pelo JavaScript -->
+        </div>
+        <form class="engide-chat-footer" id="engide-form" autocomplete="off">
+            <input type="text" id="engide-input" placeholder="Digite sua mensagem..." autocomplete="off" />
+            <button type="submit" id="engide-submit">Enviar</button>
+            <!-- <button type="button" id="engide-stop" alt="Parar geração de IA" style="display:none;">⏹️</button> -->
+        </form>
+    </div>
+</div>

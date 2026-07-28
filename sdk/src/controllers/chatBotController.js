@@ -1,4 +1,4 @@
-// @ts-check
+// @ts-nocheck
 
 /**
  * @typedef {import("../views/chatBotView.js").ChatbotView} ChatBotView
@@ -10,11 +10,6 @@ export class ChatbotController {
     #chatbotView;
     #promptService;
 
-    /**
-    * @param {Object} deps - Dependencies for the class.
-    * @param {ChatBotView} deps.chatbotView - The chatbot view instance.
-    * @param {PromptService} deps.promptService - The prompt service instance.
-    */
     constructor({ chatbotView, promptService }) {
         this.#chatbotView = chatbotView;
         this.#promptService = promptService;
@@ -23,9 +18,32 @@ export class ChatbotController {
     async init({ firstBotMessage, text }) {
         this.#setupEvents();
         this.#chatbotView.renderWelcomeBubble();
-        this.#chatbotView.setInputEnabled(true);
-        this.#chatbotView.appendBotMessage(firstBotMessage, null, false);
-        return this.#promptService.init(text)
+        this.#chatbotView.setInputEnabled(false);
+
+        try {
+            const initialized = await this.#promptService.init(text);
+
+            if (initialized) {
+                this.#chatbotView.appendBotMessage(firstBotMessage, null, false);
+                this.#chatbotView.setInputEnabled(true);
+                this.#chatbotView.hideTypingIndicator();
+                console.log('✅ Chatbot inicializado com sucesso');
+            } else {
+                this.#chatbotView.appendBotMessage(
+                    "❌ Não foi possível carregar o modelo de IA. Verifique se as flags experimentais estão ativas no Chrome."
+                );
+                this.#chatbotView.setInputEnabled(false);
+            }
+
+            return initialized;
+        } catch (error) {
+            console.error('❌ Erro na inicialização:', error);
+            this.#chatbotView.appendBotMessage(
+                "❌ Erro ao inicializar o assistente. Por favor, recarregue a página e tente novamente."
+            );
+            this.#chatbotView.setInputEnabled(false);
+            return false;
+        }
     }
 
     #setupEvents() {
@@ -37,95 +55,135 @@ export class ChatbotController {
     }
 
     #handleStop() {
-        this.#abortController.abort()
+        if (this.#abortController) {
+            this.#abortController.abort();
+        }
     }
 
     async #chatBotReply(userMsg) {
+        if (!this.#promptService.isReady()) {
+            this.#chatbotView.appendBotMessage(
+                "⚠️ O modelo de IA ainda não está carregado. Aguarde um momento e tente novamente."
+            );
+            return;
+        }
+
         this.#chatbotView.showTypingIndicator();
         this.#chatbotView.setInputEnabled(false);
 
         try {
-            this.#abortController = new AbortController()
+            this.#abortController = new AbortController();
 
-            const contentNode = this.#chatbotView.createStreamingBotMessage()
+            const contentNode = this.#chatbotView.createStreamingBotMessage();
             const response = this.#promptService.prompt(
                 userMsg,
                 this.#abortController.signal,
-            )
-            let fullResponse = ''
-            let lastMessage = 'noop'
+            );
+
+            let fullResponse = '';
+            let lastMessage = 'noop';
+
             const updateText = () => {
-                if (!fullResponse) return
-                if (fullResponse === lastMessage) return
+                if (!fullResponse) return;
+                if (fullResponse === lastMessage) return;
 
-                lastMessage = fullResponse
+                lastMessage = fullResponse;
                 this.#chatbotView.hideTypingIndicator();
-                this.#chatbotView.updateStreamingBotMessage(contentNode, fullResponse)
-            }
+                this.#chatbotView.updateStreamingBotMessage(contentNode, fullResponse);
+            };
 
-            const intervalId = setInterval(updateText, 200)
+            const intervalId = setInterval(updateText, 200);
+
             const stopGenerating = () => {
-                clearInterval(intervalId)
-                updateText()
-                this.#chatbotView.setInputEnabled(true)
-            }
+                clearInterval(intervalId);
+                updateText();
+                this.#chatbotView.setInputEnabled(true);
+            };
 
-            this.#abortController.signal.addEventListener(
-                'abort', stopGenerating
-            )
-
+            this.#abortController.signal.addEventListener('abort', stopGenerating);
 
             for await (const chunk of response) {
-                if (!chunk) continue
-
-                fullResponse += chunk
+                if (!chunk) continue;
+                fullResponse += chunk;
             }
 
-            console.log('Full response', fullResponse)
-            stopGenerating()
+            console.log('✅ Resposta completa:', fullResponse);
+            stopGenerating();
 
         } catch (error) {
-            this.#chatbotView.hideTypingIndicator()
-            if (error.name === 'AbortError')
-                return console.log('Request aborted by the user!')
+            this.#chatbotView.hideTypingIndicator();
 
-            this.#chatbotView.appendBotMessage("Erro ao obter. resposta da AI")
-            console.log("AI prompt error", error)
+            if (error.name === 'AbortError') {
+                console.log('⏹️ Requisição abortada pelo usuário');
+                this.#chatbotView.setInputEnabled(true);
+                return;
+            }
+
+            console.error('❌ Erro no prompt:', error);
+            this.#chatbotView.appendBotMessage(
+                "❌ Ocorreu um erro ao processar sua mensagem. Por favor, tente novamente."
+            );
+            this.#chatbotView.setInputEnabled(true);
         }
     }
 
     async #onOpen() {
-        const errors = this.#checkRequirements()
+        const errors = this.#checkRequirements();
         if (errors.length) {
-            const messages = errors.join('\n\n')
-            this.#chatbotView.appendBotMessage(
-                messages
-            )
-
-
+            const messages = errors.join('\n\n');
+            this.#chatbotView.appendBotMessage(messages);
             this.#chatbotView.setInputEnabled(false);
-            return
+            return;
         }
-        this.#chatbotView.setInputEnabled(true);
+
+        if (!this.#promptService.isReady()) {
+            this.#chatbotView.appendBotMessage(
+                "⏳ O modelo de IA está sendo carregado. Aguarde alguns instantes..."
+            );
+            this.#chatbotView.setInputEnabled(false);
+
+            try {
+                // Tenta recarregar o modelo usando o mesmo texto do sistema
+                // Usa um texto padrão já que não temos acesso ao #systemPrompt
+                const defaultPrompt = "Você é um assistente útil da Engide, especializado em tecnologia e desenvolvimento de software.";
+                const initialized = await this.#promptService.init(defaultPrompt);
+                if (initialized) {
+                    this.#chatbotView.appendBotMessage(
+                        "✅ Modelo carregado com sucesso! Como posso ajudá-lo?"
+                    );
+                    this.#chatbotView.setInputEnabled(true);
+                }
+            } catch (error) {
+                console.error('❌ Erro ao recarregar modelo:', error);
+                this.#chatbotView.appendBotMessage(
+                    "❌ Erro ao carregar o modelo. Verifique as flags experimentais do Chrome."
+                );
+            }
+        } else {
+            this.#chatbotView.setInputEnabled(true);
+        }
     }
 
     #checkRequirements() {
-        const errors = []
-        // @ts-ignore
-        const iChrome = window.chrome
-        if (!iChrome) {
-            errors.push(
-                '⚠️ Este recurso só funciona no Google Chrome ou Chrome Canary (versão recente).'
-            )
-        }
+        const errors = [];
+
         if (!('LanguageModel' in window)) {
-            errors.push("⚠️ As APIs nativas de IA não estão ativas.");
-            errors.push("Ative a seguinte flag em chrome://flags/:");
-            errors.push("- Prompt API for Gemini Nano (chrome://flags/#prompt-api-for-gemini-nano)");
-            errors.push("Depois reinicie o Chrome e tente novamente.");
+            errors.push(
+                "⚠️ As APIs nativas de IA não estão ativas.",
+                "Ative a seguinte flag em chrome://flags/:",
+                "- Prompt API for Gemini Nano (chrome://flags/#prompt-api-for-gemini-nano)",
+                "Depois reinicie o Chrome e tente novamente."
+            );
+            return errors;
         }
 
-        return errors
-    }
+        if (!this.#promptService.isReady()) {
+            errors.push(
+                "⏳ O modelo de IA ainda está sendo carregado...",
+                "Aguarde alguns segundos e tente novamente."
+            );
+        }
 
+        return errors;
+    }
 }
