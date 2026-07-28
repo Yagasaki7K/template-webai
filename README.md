@@ -1,5 +1,3 @@
-<div align="center">
-
 # 100% Offline Intelligent Chatbot with Chrome's Prompt API
 
 Building an embedded chatbot widget that runs entirely in the browser, exploring the experimental local AI features of the Chrome Prompt API.
