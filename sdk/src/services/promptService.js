@@ -3,7 +3,7 @@
 export class PromptService {
     #session = null;
     #isInitialized = false;
-    #context = ''; // Armazena o contexto (llms.txt)
+    #context = '';
 
     async init(systemPrompt) {
         if (!window.LanguageModel) {
@@ -12,11 +12,18 @@ export class PromptService {
         }
 
         try {
-            // Extrai o contexto do system prompt
-            // O system prompt contém o llms.txt no formato markdown
-            this.#context = systemPrompt;
+            // 🔥 Adiciona instruções ao contexto
+            this.#context = `
+INSTRUÇÕES PARA O ASSISTENTE:
+1. Responda SOMENTE com base nas informações abaixo.
+2. Se a pergunta não estiver no contexto, diga "Não tenho conhecimento sobre esse tipo de informação."
+3. Não invente informações.
+4. Use markdown para formatar a resposta.
+5. Sempre inclua links quando disponíveis.
 
-            // Cria a sessão com um system prompt mais simples
+${systemPrompt}
+`;
+
             this.#session = await LanguageModel.create({
                 systemPrompt: `Você é um assistente da empresa Engide. Responda SOMENTE com base no contexto fornecido. Se a resposta não estiver no contexto, diga "Não tenho essa informação".`,
                 expectedInputLanguages: ['pt'],
@@ -42,7 +49,6 @@ export class PromptService {
         }
 
         try {
-            // 🔥 Envia a pergunta COM TODO O CONTEXTO
             const fullPrompt = `
 CONTEXTO SOBRE A ENGIDE:
 ${this.#context}
@@ -54,6 +60,7 @@ INSTRUÇÕES:
 2. Se a resposta não estiver no CONTEXTO, diga "Não tenho essa informação."
 3. Não invente informações.
 4. Use markdown para formatar a resposta.
+5. Sempre inclua links quando disponíveis.
 `;
 
             const stream = await this.#session.promptStreaming(fullPrompt, {
