@@ -25,7 +25,7 @@ ${systemPrompt}
 `;
 
             this.#session = await LanguageModel.create({
-                systemPrompt: `Você é um assistente da empresa Engide. Responda SOMENTE com base no contexto fornecido. Se a resposta não estiver no contexto, diga "Não tenho essa informação".`,
+                systemPrompt: `Você é um assistente da empresa Engide. Responda SOMENTE com base no contexto fornecido. Se a resposta não estiver no contexto, diga "Não tenho conhecimento sobre esse tipo de informação.".`,
                 expectedInputLanguages: ['pt'],
                 temperature: 0.1,
                 topK: 5,
@@ -57,7 +57,7 @@ PERGUNTA: ${text}
 
 INSTRUÇÕES:
 1. Responda SOMENTE com base no CONTEXTO acima.
-2. Se a resposta não estiver no CONTEXTO, diga "Não tenho essa informação."
+2. Se a resposta não estiver no CONTEXTO, diga "Não tenho conhecimento sobre esse tipo de informação."
 3. Não invente informações.
 4. Use markdown para formatar a resposta.
 5. Sempre inclua links quando disponíveis.

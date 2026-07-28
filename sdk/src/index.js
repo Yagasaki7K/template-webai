@@ -4,27 +4,94 @@ import { ChatbotView } from './views/chatBotView.js';
 import { PromptService } from './services/promptService.js'
 import { ChatbotController } from './controllers/chatBotController.js';
 
-(async () => {
+function isChrome() {
+    const ua = navigator.userAgent;
+    return (
+        ua.indexOf("Chrome") > -1 &&
+        ua.indexOf("Edg") === -1 &&
+        ua.indexOf("OPR") === -1
+    );
+}
+
+function createWidgetHTML() {
+    return `
+        <button id="engide-open-btn" class="engide-btn" aria-label="Abrir chat">
+            <span class="engide-btn-avatar-wrapper">
+                <img id="engide-icon" alt="Chatbot" src="https://yagasaki7k.github.io/webai-engide/botData/avatar.png" />
+                <span class="engide-btn-badge">1</span>
+            </span>
+        </button>
+        <div class="engide-chat-window" id="engide-chat-window" style="display:none">
+            <div class="engide-chat-header">
+                <img src="https://yagasaki7k.github.io/webai-engide/botData/avatar.png" alt="Bot logo" class="engide-chat-header-logo" id="engide-header-icon" />
+                <span class="engide-chatbot-name" id="engide-chatbot-name"></span>
+                <button class="engide-close-btn" id="engide-close-btn">&times;</button>
+            </div>
+            <div class="engide-chat-body" id="engide-messages"></div>
+            <form class="engide-chat-footer" id="engide-form" autocomplete="off">
+                <input type="text" id="engide-input" placeholder="Send your message..." autocomplete="off" />
+                <button type="submit" id="engide-submit">Send</button>
+            </form>
+        </div>
+    `;
+}
+
+function ensureWidget() {
+    let widget = document.getElementById('engide-widget');
+    if (!widget) {
+        console.log('🔧 Widget não encontrado, criando...');
+        widget = document.createElement('div');
+        widget.id = 'engide-widget';
+        widget.style.display = 'none';
+        widget.innerHTML = createWidgetHTML();
+        document.body.appendChild(widget);
+        console.log('✅ Widget criado com sucesso');
+    }
+    return widget;
+}
+
+function showWidget() {
+    const widget = ensureWidget();
+    if (!widget) {
+        console.error('❌ Widget não encontrado');
+        return false;
+    }
+
+    if (isChrome()) {
+        widget.style.display = 'block';
+        console.log('✅ Chrome detectado - Widget visível');
+        return true;
+    } else {
+        widget.style.display = 'none';
+        console.log('❌ Navegador não suportado - Widget oculto');
+        return false;
+    }
+}
+
+async function initChatbot() {
+    console.log('🚀 Inicializando chatbot...');
+
+    const isChromeBrowser = showWidget();
+
+    if (!isChromeBrowser) {
+        console.log('⛔ Chatbot não inicializado - Navegador não suportado');
+        return;
+    }
+
     const root = new URL('../../', import.meta.url);
     // @ts-ignore
     const fromMainProject = (path) => new URL(path, root).toString();
 
-    const [css, html, config, llmsTxt] = await Promise.all([
-        fetch(fromMainProject('./sdk/engide-chatbot.css')).then(r => r.text()),
-        fetch(fromMainProject('./sdk/engide-chatbot.html')).then(r => r.text()),
-        fetch('./botData/chatbot-config.json').then(r => r.json()),
-        fetch(fromMainProject('llms.txt')).then(r => r.text()),
+    const [css, config, llmsTxt] = await Promise.all([
+        fetch(fromMainProject('https://yagasaki7k.github.io/webai-template/sdk/engide-chatbot.css')).then(r => r.text()),
+        fetch('https://yagasaki7k.github.io/webai-template/botData/chatbot-config.json').then(r => r.json()),
+        fetch('https://yagasaki7k.github.io/webai-template/llms.txt').then(r => r.text()),
     ]);
 
     const style = document.createElement('style');
     style.textContent = css;
     document.head.appendChild(style);
 
-    const container = document.createElement('div');
-    container.innerHTML = html;
-    document.body.appendChild(container);
-
-    // Usa diretamente o llms.txt como system prompt
     const systemPrompt = llmsTxt;
 
     console.log('📝 System prompt carregado, tamanho:', systemPrompt.length);
@@ -40,4 +107,6 @@ import { ChatbotController } from './controllers/chatBotController.js';
     });
 
     console.log('✅ Chatbot inicializado com sucesso!');
-})();
+}
+
+initChatbot();
